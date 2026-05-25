@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>🍅 番茄钟</title>
+<style>
+:root {
+  --pink: #f8a5b6;
+  --pink-light: #fce4ec;
+  --orange: #ffb386;
+  --orange-light: #fff3e6;
+  --green: #81c784;
+  --green-light: #e8f5e9;
+  --cream: #fffaf5;
+  --white: #ffffff;
+  --text: #4a3548;
+  --text-light: #9e8d9b;
+  --shadow: 0 4px 24px rgba(180, 140, 160, 0.15);
+  --radius: 20px;
+  --radius-sm: 12px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: linear-gradient(135deg, #fef5f0 0%, #fce4ec 30%, #fff3e6 60%, #e8f5e9 100%);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px;
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.container {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---- Header ---- */
+.header {
+  text-align: center;
+  padding: 8px 0;
+}
+.header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--pink), var(--orange));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 2px;
+}
+
+/* ---- Timer Card ---- */
+.timer-card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 28px 24px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.phase-indicator {
+  display: flex;
+  gap: 6px;
+  background: var(--cream);
+  border-radius: 24px;
+  padding: 4px;
+}
+.phase-btn {
+  border: none;
+  background: transparent;
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+  color: var(--text-light);
+  font-weight: 500;
+  transition: all 0.3s;
+  white-space: nowrap;
+}
+.phase-btn.active {
+  background: linear-gradient(135deg, var(--pink), var(--orange));
+  color: white;
+  box-shadow: 0 2px 12px rgba(248, 165, 182, 0.4);
+}
+.phase-btn.active.break {
+  background: linear-gradient(135deg, var(--green), #66bb6a);
+  box-shadow: 0 2px 12px rgba(129, 199, 132, 0.4);
+}
+
+.timer-ring-container {
+  position: relative;
+  width: 240px;
+  height: 240px;
+}
+.timer-ring {
+  transform: rotate(-90deg);
+  width: 240px;
+  height: 240px;
+}
+.timer-ring .bg {
+  fill: none;
+  stroke: #f5eef3;
+  stroke-width: 8;
+}
+.timer-ring .progress {
+  fill: none;
+  stroke: url(#grad);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.3s linear;
+}
+.timer-ring .progress.break-ring {
+  stroke: url(#grad-break);
+}
+.timer-time {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.timer-time .time {
+  font-size: 52px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+.timer-time .label {
+  font-size: 14px;
+  color: var(--text-light);
+  margin-top: 4px;
+}
+
+.timer-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.btn {
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 12px 24px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.btn:active { transform: scale(0.95); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--pink), var(--orange));
+  color: white;
+  box-shadow: 0 4px 16px rgba(248, 165, 182, 0.35);
+  min-width: 90px;
+}
+.btn-primary.paused {
+  background: linear-gradient(135deg, #a5d6a7, var(--green));
+}
+.btn-secondary {
+  background: var(--cream);
+  color: var(--text);
+}
+.btn-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--cream);
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+.btn-icon:active { transform: scale(0.9); }
+
+.pomo-dots {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pomo-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #e8d5e2;
+  transition: all 0.3s;
+}
+.pomo-dot.done {
+  background: var(--orange);
+  box-shadow: 0 0 6px rgba(255, 179, 134, 0.5);
+}
+.pomo-count {
+  font-size: 13px;
+  color: var(--text-light);
+  margin-left: 4px;
+}
+
+/* ---- Task Card ---- */
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  box-shadow: var(--shadow);
+}
+.card-header {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-header .icon { font-size: 20px; }
+
+.task-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #faf5f8;
+}
+.task-item:last-of-type { border-bottom: none; }
+.task-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #e0d0db;
+  flex-shrink: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  font-size: 12px;
+  color: transparent;
+}
+.task-check.done {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+.task-title {
+  flex: 1;
+  font-size: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-title.completed {
+  text-decoration: line-through;
+  color: var(--text-light);
+}
+.task-pomos {
+  font-size: 12px;
+  color: var(--orange);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.task-del {
+  border: none;
+  background: transparent;
+  color: #d0c0cc;
+  cursor: pointer;
+  font-size: 16px;
+  padding: 4px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.task-item:hover .task-del { opacity: 1; }
+
+.task-add {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.task-add input {
+  flex: 1;
+  border: 2px solid #f0e4ec;
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-size: 14px;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.2s;
+  background: var(--cream);
+}
+.task-add input:focus { border-color: var(--pink); }
+.task-add button {
+  border: none;
+  background: var(--pink-light);
+  color: var(--pink);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 14px;
+  font-family: inherit;
+  transition: all 0.2s;
+}
+.task-add button:hover { background: var(--pink); color: white; }
+
+/* ---- Stats Card ---- */
+.stats-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat-item {
+  text-align: center;
+  background: var(--cream);
+  border-radius: var(--radius-sm);
+  padding: 14px 8px;
+}
+.stat-num {
+  font-size: 26px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--pink), var(--orange));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-top: 4px;
+}
+.week-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 72px;
+  padding-top: 8px;
+}
+.week-bar-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.week-bar {
+  width: 100%;
+  max-width: 32px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(to top, var(--orange), var(--pink));
+  min-height: 4px;
+  transition: height 0.5s;
+}
+.week-label {
+  font-size: 11px;
+  color: var(--text-light);
+}
+
+/* ---- Settings ---- */
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.setting-item label {
+  display: block;
+  font-size: 13px;
+  color: var(--text-light);
+  margin-bottom: 4px;
+}
+.setting-item input {
+  width: 100%;
+  border: 2px solid #f0e4ec;
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  background: var(--cream);
+  transition: border-color 0.2s;
+}
+.setting-item input:focus { border-color: var(--pink); }
+
+/* ---- Toast ---- */
+.toast {
+  position: fixed;
+  top: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 24px;
+  font-size: 14px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.toast.show { opacity: 1; }
+
+/* ---- Responsive ---- */
+@media (max-width: 400px) {
+  .timer-ring-container { width: 200px; height: 200px; }
+  .timer-ring { width: 200px; height: 200px; }
+  .timer-time .time { font-size: 42px; }
+  .btn { padding: 10px 18px; font-size: 14px; }
+  .phase-btn { padding: 6px 14px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header"><h1>🍅 番茄钟</h1></div>
+
+  <!-- Timer -->
+  <div class="timer-card">
+    <div class="phase-indicator">
+      <button class="phase-btn active" data-phase="focus">🍅 专注</button>
+      <button class="phase-btn" data-phase="short_break">☕ 短休</button>
+      <button class="phase-btn" data-phase="long_break">🌿 长休</button>
+    </div>
+
+    <div class="timer-ring-container">
+      <svg class="timer-ring" viewBox="0 0 240 240">
+        <defs>
+          <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f8a5b6"/>
+            <stop offset="100%" stop-color="#ffb386"/>
+          </linearGradient>
+          <linearGradient id="grad-break" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#81c784"/>
+            <stop offset="100%" stop-color="#a5d6a7"/>
+          </linearGradient>
+        </defs>
+        <circle class="bg" cx="120" cy="120" r="108"/>
+        <circle class="progress" id="progress-ring" cx="120" cy="120" r="108"
+          stroke-dasharray="678.58" stroke-dashoffset="0"/>
+      </svg>
+      <div class="timer-time">
+        <span class="time" id="timer-display">25:00</span>
+        <span class="label" id="timer-label">准备开始</span>
+      </div>
+    </div>
+
+    <div class="timer-controls">
+      <button class="btn-icon" id="btn-reset" title="重置">↺</button>
+      <button class="btn btn-primary" id="btn-start">
+        <span id="btn-start-text">开始</span>
+      </button>
+      <button class="btn-icon" id="btn-skip" title="跳过">⏭</button>
+    </div>
+
+    <div class="pomo-dots" id="pomo-dots">
+      <span class="pomo-dot"></span>
+      <span class="pomo-dot"></span>
+      <span class="pomo-dot"></span>
+      <span class="pomo-dot"></span>
+      <span class="pomo-count" id="pomo-count">今日 0 🍅</span>
+    </div>
+  </div>
+
+  <!-- Tasks -->
+  <div class="card">
+    <div class="card-header"><span class="icon">📋</span> 今日任务</div>
+    <div id="task-list"></div>
+    <div class="task-add">
+      <input id="task-input" placeholder="添加新任务..." maxlength="100">
+      <button id="btn-add-task">添加</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="card">
+    <div class="card-header"><span class="icon">📊</span> 统计</div>
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-num" id="stat-today">0</div>
+        <div class="stat-label">今日番茄</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="stat-minutes">0</div>
+        <div class="stat-label">今日分钟</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-label">总计番茄</div>
+      </div>
+    </div>
+    <div class="week-chart" id="week-chart"></div>
+  </div>
+
+  <!-- Settings -->
+  <div class="card">
+    <div class="card-header"><span class="icon">⚙</span> 设置</div>
+    <div class="settings-grid">
+      <div class="setting-item">
+        <label>专注时长 (分钟)</label>
+        <input type="number" id="set-focus" min="1" max="120" value="25">
+      </div>
+      <div class="setting-item">
+        <label>短休时长 (分钟)</label>
+        <input type="number" id="set-short-break" min="1" max="60" value="5">
+      </div>
+      <div class="setting-item">
+        <label>长休时长 (分钟)</label>
+        <input type="number" id="set-long-break" min="1" max="60" value="15">
+      </div>
+      <div class="setting-item">
+        <label>长休间隔 (番茄数)</label>
+        <input type="number" id="set-interval" min="1" max="10" value="4">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== APP STATE ====================
+const CIRCUMFERENCE = 678.58;
+const state = {
+  phase: 'focus',
+  totalSeconds: 25 * 60,
+  remaining: 25 * 60,
+  running: false,
+  timerInterval: null,
+  startTime: null,
+  computeOffset: null,
+  tasks: [],
+  stats: { today_count: 0, today_minutes: 0, week: [], week_labels: [], total_pomodoros: 0, total_minutes: 0 },
+  settings: { focus_duration: 25, short_break_duration: 5, long_break_duration: 15, long_break_interval: 4 },
+  notificationGranted: false,
+};
+
+// ==================== DOM REFS ====================
+const $ = id => document.getElementById(id);
+const dom = {
+  phaseBtns: document.querySelectorAll('.phase-btn'),
+  progressRing: $('progress-ring'),
+  timerDisplay: $('timer-display'),
+  timerLabel: $('timer-label'),
+  btnStart: $('btn-start'),
+  btnStartText: $('btn-start-text'),
+  btnReset: $('btn-reset'),
+  btnSkip: $('btn-skip'),
+  pomoDots: $('pomo-dots'),
+  pomoCount: $('pomo-count'),
+  taskList: $('task-list'),
+  taskInput: $('task-input'),
+  btnAddTask: $('btn-add-task'),
+  statToday: $('stat-today'),
+  statMinutes: $('stat-minutes'),
+  statTotal: $('stat-total'),
+  weekChart: $('week-chart'),
+  setFocus: $('set-focus'),
+  setShortBreak: $('set-short-break'),
+  setLongBreak: $('set-long-break'),
+  setInterval: $('set-interval'),
+  toast: $('toast'),
+};
+
+// ==================== API HELPERS ====================
+async function api(url, opts = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...opts,
+  });
+  return res.json();
+}
+
+// ==================== TOAST ====================
+let toastTimer;
+function showToast(msg) {
+  clearTimeout(toastTimer);
+  dom.toast.textContent = msg;
+  dom.toast.classList.add('show');
+  toastTimer = setTimeout(() => dom.toast.classList.remove('show'), 2000);
+}
+
+// ==================== NOTIFICATION ====================
+function notify(msg) {
+  if (state.notificationGranted) {
+    new Notification('🍅 番茄钟', { body: msg, tag: 'pomodoro' });
+  }
+  if ('vibrate' in navigator) navigator.vibrate([200, 100, 200]);
+}
+
+// ==================== DISPLAY HELPERS ====================
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function updateTimerDisplay() {
+  const offset = CIRCUMFERENCE * (1 - state.remaining / state.totalSeconds);
+  dom.progressRing.setAttribute('stroke-dashoffset', offset);
+  dom.timerDisplay.textContent = formatTime(state.remaining);
+  dom.timerLabel.textContent = state.running
+    ? (state.phase === 'focus' ? '专注中...' : '休息中...')
+    : '准备开始';
+}
+
+const phaseLabels = { focus: '专注完成！', short_break: '短休结束！', long_break: '长休结束！' };
+
+function updatePhaseUI() {
+  dom.phaseBtns.forEach(b => {
+    const isActive = b.dataset.phase === state.phase;
+    b.classList.toggle('active', isActive);
+    if (isActive && state.phase !== 'focus') b.classList.add('break');
+    else b.classList.remove('break');
+  });
+  dom.progressRing.classList.toggle('break-ring', state.phase !== 'focus');
+}
+
+function updatePomoDots() {
+  const interval = state.settings.long_break_interval;
+  const today = state.stats.today_count;
+  let completed = today % interval;
+  if (completed === 0 && today > 0) completed = interval;
+  const dots = dom.pomoDots.querySelectorAll('.pomo-dot');
+  dots.forEach((d, i) => d.classList.toggle('done', i < completed));
+  dom.pomoCount.textContent = `今日 ${today} 🍅`;
+}
+
+// ==================== RENDER ====================
+function renderTasks() {
+  if (state.tasks.length === 0) {
+    dom.taskList.innerHTML = '<div style="color:#9e8d9b;font-size:14px;text-align:center;padding:8px;">还没有任务，添加一个吧 ✨</div>';
+    return;
+  }
+  dom.taskList.innerHTML = state.tasks.map(t =>
+    `<div class="task-item">
+      <span class="task-check ${t.completed ? 'done' : ''}" data-id="${t.id}" data-completed="${t.completed}">✓</span>
+      <span class="task-title ${t.completed ? 'completed' : ''}">${escapeHtml(t.title)}</span>
+      <span class="task-pomos">${t.pomodoros > 0 ? '🍅 ' + t.pomodoros : ''}</span>
+      <button class="task-del" data-del="${t.id}">×</button>
+    </div>`
+  ).join('');
+
+  // bind events
+  dom.taskList.querySelectorAll('.task-check').forEach(el => {
+    el.addEventListener('click', () => toggleTask(parseInt(el.dataset.id), parseInt(el.dataset.completed)));
+  });
+  dom.taskList.querySelectorAll('.task-del').forEach(el => {
+    el.addEventListener('click', () => deleteTask(parseInt(el.dataset.del)));
+  });
+}
+
+function renderStats() {
+  dom.statToday.textContent = state.stats.today_count;
+  dom.statMinutes.textContent = state.stats.today_minutes;
+  dom.statTotal.textContent = state.stats.total_pomodoros;
+
+  const week = state.stats.week || [];
+  const labels = state.stats.week_labels || ['一','二','三','四','五','六','日'];
+  dom.weekChart.innerHTML = week.map((v, i) =>
+    `<div class="week-bar-wrap">
+      <div class="week-bar" style="height:${Math.max(4, v * 8)}px;opacity:${v > 0 ? 1 : 0.3}"></div>
+      <span class="week-label">${labels[i]}</span>
+    </div>`
+  ).join('');
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// ==================== DATA LOADING ====================
+async function loadTasks() {
+  state.tasks = await api('/api/tasks');
+  renderTasks();
+}
+
+async function loadStats() {
+  state.stats = await api('/api/stats');
+  renderStats();
+  updatePomoDots();
+}
+
+async function loadSettings() {
+  const s = await api('/api/settings');
+  state.settings.focus_duration = parseInt(s.focus_duration) || 25;
+  state.settings.short_break_duration = parseInt(s.short_break_duration) || 5;
+  state.settings.long_break_duration = parseInt(s.long_break_duration) || 15;
+  state.settings.long_break_interval = parseInt(s.long_break_interval) || 4;
+  dom.setFocus.value = state.settings.focus_duration;
+  dom.setShortBreak.value = state.settings.short_break_duration;
+  dom.setLongBreak.value = state.settings.long_break_duration;
+  dom.setInterval.value = state.settings.long_break_interval;
+}
+
+async function saveSettings() {
+  const s = {
+    focus_duration: parseInt(dom.setFocus.value) || 25,
+    short_break_duration: parseInt(dom.setShortBreak.value) || 5,
+    long_break_duration: parseInt(dom.setLongBreak.value) || 15,
+    long_break_interval: parseInt(dom.setInterval.value) || 4,
+  };
+  Object.assign(state.settings, s);
+  await api('/api/settings', { method: 'PUT', body: JSON.stringify(s) });
+  if (!state.running) {
+    applyPhase();
+    updateTimerDisplay();
+  }
+  updatePomoDots();
+}
+
+// ==================== TASK ACTIONS ====================
+async function addTask() {
+  const title = dom.taskInput.value.trim();
+  if (!title) return;
+  await api('/api/tasks', { method: 'POST', body: JSON.stringify({ title }) });
+  dom.taskInput.value = '';
+  await loadTasks();
+}
+
+async function toggleTask(id, completed) {
+  await api('/api/tasks/' + id, { method: 'PUT', body: JSON.stringify({ completed: completed ? 0 : 1 }) });
+  await loadTasks();
+}
+
+async function deleteTask(id) {
+  await api('/api/tasks/' + id, { method: 'DELETE' });
+  await loadTasks();
+}
+
+// ==================== TIMER ====================
+function applyPhase() {
+  const map = {
+    focus: state.settings.focus_duration,
+    short_break: state.settings.short_break_duration,
+    long_break: state.settings.long_break_duration,
+  };
+  state.totalSeconds = (map[state.phase] || 25) * 60;
+  state.remaining = state.totalSeconds;
+}
+
+function switchPhase(phase) {
+  if (state.running) return;
+  state.phase = phase;
+  applyPhase();
+  updatePhaseUI();
+  updateTimerDisplay();
+}
+
+function toggleTimer() {
+  if (state.running) {
+    pauseTimer();
+  } else {
+    startTimer();
+  }
+}
+
+function startTimer() {
+  state.running = true;
+  dom.btnStartText.textContent = '暂停';
+  dom.btnStart.classList.remove('paused');
+  dom.timerLabel.textContent = state.phase === 'focus' ? '专注中...' : '休息中...';
+  state.startTime = Date.now() - (state.totalSeconds - state.remaining) * 1000;
+
+  state.timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+    state.remaining = Math.max(0, state.totalSeconds - elapsed);
+    updateTimerDisplay();
+    if (state.remaining <= 0) finishTimer();
+  }, 200);
+}
+
+function pauseTimer() {
+  state.running = false;
+  dom.btnStartText.textContent = '继续';
+  dom.btnStart.classList.add('paused');
+  dom.timerLabel.textContent = '已暂停';
+  clearInterval(state.timerInterval);
+  state.totalSeconds = state.remaining;
+}
+
+function resetTimer() {
+  state.running = false;
+  dom.btnStartText.textContent = '开始';
+  dom.btnStart.classList.remove('paused');
+  clearInterval(state.timerInterval);
+  applyPhase();
+  updateTimerDisplay();
+}
+
+function skipTimer() {
+  if (state.running) {
+    clearInterval(state.timerInterval);
+    state.running = false;
+    dom.btnStartText.textContent = '开始';
+    dom.btnStart.classList.remove('paused');
+  }
+  finishTimer();
+}
+
+async function finishTimer() {
+  clearInterval(state.timerInterval);
+  state.running = false;
+  dom.btnStartText.textContent = '开始';
+  dom.btnStart.classList.remove('paused');
+
+  if (state.phase === 'focus') {
+    const activeTask = state.tasks.find(t => !t.completed);
+    await api('/api/sessions', {
+      method: 'POST',
+      body: JSON.stringify({
+        task_id: activeTask ? activeTask.id : null,
+        duration: state.settings.focus_duration,
+        type: 'focus',
+      }),
+    });
+    await loadStats();
+    await loadTasks();
+  }
+
+  showToast(phaseLabels[state.phase]);
+  notify(phaseLabels[state.phase]);
+
+  if (state.phase === 'focus') {
+    const interval = state.settings.long_break_interval;
+    const today = state.stats.today_count;
+    if (today > 0 && today % interval === 0) {
+      state.phase = 'long_break';
+    } else {
+      state.phase = 'short_break';
+    }
+  } else {
+    state.phase = 'focus';
+  }
+
+  applyPhase();
+  updatePhaseUI();
+  updateTimerDisplay();
+}
+
+// ==================== EVENT BINDING ====================
+dom.btnStart.addEventListener('click', toggleTimer);
+dom.btnReset.addEventListener('click', resetTimer);
+dom.btnSkip.addEventListener('click', skipTimer);
+dom.btnAddTask.addEventListener('click', addTask);
+dom.taskInput.addEventListener('keyup', e => { if (e.key === 'Enter') addTask(); });
+
+dom.phaseBtns.forEach(b => {
+  b.addEventListener('click', () => switchPhase(b.dataset.phase));
+});
+
+[dom.setFocus, dom.setShortBreak, dom.setLongBreak, dom.setInterval].forEach(el => {
+  el.addEventListener('change', saveSettings);
+});
+
+// ==================== INIT ====================
+async function init() {
+  await Promise.all([loadSettings(), loadTasks(), loadStats()]);
+  applyPhase();
+  updatePhaseUI();
+  updateTimerDisplay();
+
+  if ('Notification' in window && Notification.permission === 'granted') {
+    state.notificationGranted = true;
+  }
+  document.addEventListener('click', () => {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().then(p => {
+        state.notificationGranted = p === 'granted';
+      });
+    }
+  }, { once: true });
+}
+
+init();
+</script>
+
+</body>
+</html>
